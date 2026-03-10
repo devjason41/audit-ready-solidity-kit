@@ -1,0 +1,56 @@
+name: Audit-Ready CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Build
+        run: forge build --sizes
+
+      - name: Unit Tests
+        run: forge test -vvv
+
+      - name: Fuzz Tests
+        run: forge test --match-path "test/fuzz/*" -vvv
+
+      - name: Invariant Tests
+        run: forge test --match-path "test/invariant/*" -vvv
+
+      - name: Gas Report
+        run: forge test --gas-report
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: nightly
+
+      - name: Build for Slither
+        run: forge build
+
+      - name: Run Slither
+        uses: crytic/slither-action@v0.4.0
+        with:
+          slither-config: slither.config.json
+          fail-on: high
